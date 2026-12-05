@@ -154,7 +154,7 @@ public class MainActivity extends Activity {
     private void setupDelegates() {
         geckoSession.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
-            public void onLocationChange(GeckoSession session, String url, java.util.List<GeckoSession.PermissionDelegate.ContentPermission> perms, Boolean hasUserGesture) {
+            public void onLocationChange(GeckoSession session, String url, java.util.List<GeckoSession.PermissionDelegate.ContentPermission> perms) {
                 if (url != null && !etUrl.hasFocus()) {
                     etUrl.setText(url);
                 }
