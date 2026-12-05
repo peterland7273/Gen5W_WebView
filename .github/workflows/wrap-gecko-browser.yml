@@ -15,9 +15,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Android SDK (for aapt)
-        uses: android-actions/setup-android@v3
-
       - name: Download armeabi-v7a APK
         env:
           INPUT_URL: ${{ github.event.inputs.apk_url }}
@@ -26,7 +23,8 @@ jobs:
           if [ -n "$INPUT_URL" ]; then
             curl -L "$INPUT_URL" -o downloaded/browser.apk
           else
-            APK_URL=$(curl -s https://api.github.com/repos/Basket5125/Gecko-Browser/releases/latest               | python3 -c "import sys,json; assets=json.load(sys.stdin).get('assets',[]); print(next((a['browser_download_url'] for a in assets if 'armeabi-v7a' in a['name'] and a['name'].endswith('.apk')), ''))")
+            APK_URL=$(curl -s https://api.github.com/repos/Basket5125/Gecko-Browser/releases/latest \
+              | python3 -c "import sys,json; assets=json.load(sys.stdin).get('assets',[]); print(next((a['browser_download_url'] for a in assets if 'armeabi-v7a' in a['name'] and a['name'].endswith('.apk')), ''))")
             if [ -z "$APK_URL" ]; then
               echo "armeabi-v7a APK를 릴리스에서 찾지 못했습니다."
               exit 1
