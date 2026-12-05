@@ -1,0 +1,16 @@
+[nemesis]
+version=1.2
+id=gen5w.browser
+name=Gen5W Browser
+type=application
+package-version=1.0.0
+short-desc=GeckoView 118 Web Browser for Gen5W
+detailed-desc=Android 4.4.2 web browser with modern TLS 1.3 support for Gen5W S5W_M head units.
+os=*S5W_M*
+models=*
+
+[app.0]
+kind=apk
+path=app/Gen5WBrowser.apk
+package=com.gen5w.browser
+component=com.gen5w.browser/com.gen5w.browser.MainActivity

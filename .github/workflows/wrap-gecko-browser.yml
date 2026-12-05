@@ -1,0 +1,60 @@
+name: Package Prebuilt Gecko-Browser APK for NEMESIS
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: '직접 지정할 armeabi-v7a APK URL (비워두면 Basket5125/Gecko-Browser 최신 릴리스 자동 사용)'
+        required: false
+        default: ''
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Android SDK (for aapt)
+        uses: android-actions/setup-android@v3
+
+      - name: Download armeabi-v7a APK
+        env:
+          INPUT_URL: ${{ github.event.inputs.apk_url }}
+        run: |
+          mkdir -p downloaded
+          if [ -n "$INPUT_URL" ]; then
+            curl -L "$INPUT_URL" -o downloaded/browser.apk
+          else
+            APK_URL=$(curl -s https://api.github.com/repos/Basket5125/Gecko-Browser/releases/latest               | python3 -c "import sys,json; assets=json.load(sys.stdin).get('assets',[]); print(next((a['browser_download_url'] for a in assets if 'armeabi-v7a' in a['name'] and a['name'].endswith('.apk')), ''))")
+            if [ -z "$APK_URL" ]; then
+              echo "armeabi-v7a APK를 릴리스에서 찾지 못했습니다."
+              exit 1
+            fi
+            echo "Downloading: $APK_URL"
+            curl -L "$APK_URL" -o downloaded/browser.apk
+          fi
+
+      - name: Inspect APK package name and build NEMESIS USB package
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          PKG=$($AAPT dump badging downloaded/browser.apk | sed -n "s/package: name='\([^']*\)'.*/\1/p" | head -n 1)
+          ACT=$($AAPT dump badging downloaded/browser.apk | sed -n "s/launchable-activity: name='\([^']*\)'.*/\1/p" | head -n 1)
+          echo "Detected package=$PKG, activity=$ACT"
+          if [ -n "$ACT" ]; then
+            COMP="$PKG/$ACT"
+          else
+            COMP=""
+          fi
+          python3 nemesis-package/build_nemesis_usb.py downloaded/browser.apk \
+            --id gecko.browser \
+            --name "Gecko Browser" \
+            --package "$PKG" \
+            --component "$COMP" \
+            --short-desc "GeckoView 118 Browser for Gen5W"
+
+      - name: Upload USB-ready artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gecko-browser-usb-ready
+          path: usb-ready/
