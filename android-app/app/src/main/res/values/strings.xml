@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gen5W Browser</string>
-    <string name="url_hint">URL 또는 검색어 입력</string>
+    <string name="app_name">Gen5W YouTube</string>
 </resources>
