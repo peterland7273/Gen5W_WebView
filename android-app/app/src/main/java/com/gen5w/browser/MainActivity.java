@@ -12,12 +12,15 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import org.mozilla.geckoview.GeckoResult;
 import org.mozilla.geckoview.GeckoRuntime;
 import org.mozilla.geckoview.GeckoRuntimeSettings;
 import org.mozilla.geckoview.GeckoSession;
 import org.mozilla.geckoview.GeckoSessionSettings;
 import org.mozilla.geckoview.GeckoView;
+import org.mozilla.geckoview.WebRequestError;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -61,7 +64,8 @@ public class MainActivity extends Activity {
         if (sRuntime == null) {
             GeckoRuntimeSettings.Builder runtimeSettings = new GeckoRuntimeSettings.Builder()
                     .javaScriptEnabled(true)
-                    .consoleOutput(false);
+                    .allowInsecureConnections(GeckoRuntimeSettings.ALLOW_ALL)
+                    .consoleOutput(true);
             sRuntime = GeckoRuntime.create(getApplicationContext(), runtimeSettings.build());
         }
 
@@ -152,6 +156,14 @@ public class MainActivity extends Activity {
     }
 
     private void setupDelegates() {
+        geckoSession.setPermissionDelegate(new GeckoSession.PermissionDelegate() {
+            @Override
+            public GeckoResult<Integer> onContentPermissionRequest(
+                    GeckoSession session, ContentPermission perm) {
+                return GeckoResult.fromValue(ContentPermission.VALUE_ALLOW);
+            }
+        });
+
         geckoSession.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override
             public void onLocationChange(GeckoSession session, String url, java.util.List<GeckoSession.PermissionDelegate.ContentPermission> perms) {
@@ -172,6 +184,16 @@ public class MainActivity extends Activity {
                 canGoForward = canForward;
                 btnForward.setEnabled(canForward);
                 btnForward.setAlpha(canForward ? 1.0f : 0.4f);
+            }
+
+            @Override
+            public GeckoResult<String> onLoadError(GeckoSession session, String uri, WebRequestError error) {
+                Toast.makeText(
+                        MainActivity.this,
+                        "Error " + error.code + " : " + (uri != null ? uri : ""),
+                        Toast.LENGTH_LONG
+                ).show();
+                return null;
             }
         });
 
@@ -200,7 +222,11 @@ public class MainActivity extends Activity {
         if (input.startsWith("http://") || input.startsWith("https://")) {
             targetUrl = input;
         } else if (!input.contains(" ") && input.contains(".")) {
-            targetUrl = "https://" + input;
+            if (input.startsWith("192.168.") || input.startsWith("172.") || input.startsWith("10.") || input.startsWith("localhost")) {
+                targetUrl = "http://" + input;
+            } else {
+                targetUrl = "https://" + input;
+            }
         } else {
             try {
                 targetUrl = "https://www.google.com/search?q=" + URLEncoder.encode(input, StandardCharsets.UTF_8.name());
